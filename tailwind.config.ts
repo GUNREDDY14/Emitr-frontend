@@ -57,11 +57,39 @@ export default {
           border: "hsl(var(--sidebar-border))",
           ring: "hsl(var(--sidebar-ring))",
         },
+        /* Medical Design System */
+        medical: {
+          primary: "hsl(var(--medical-primary))",
+          accent: "hsl(var(--medical-accent))",
+          "accent-light": "hsl(var(--medical-accent-light))",
+          surface: "hsl(var(--medical-surface))",
+          "surface-elevated": "hsl(var(--medical-surface-elevated))",
+        },
+        status: {
+          success: "hsl(var(--status-success))",
+          warning: "hsl(var(--status-warning))",
+          error: "hsl(var(--status-error))",
+        },
       },
       borderRadius: {
         lg: "var(--radius)",
         md: "calc(var(--radius) - 2px)",
         sm: "calc(var(--radius) - 4px)",
+      },
+      boxShadow: {
+        'medical-sm': 'var(--shadow-sm)',
+        'medical-md': 'var(--shadow-md)', 
+        'medical-lg': 'var(--shadow-lg)',
+        'medical-glow': 'var(--shadow-glow)',
+      },
+      backgroundImage: {
+        'gradient-primary': 'var(--gradient-primary)',
+        'gradient-accent': 'var(--gradient-accent)',
+        'gradient-subtle': 'var(--gradient-subtle)',
+      },
+      transitionTimingFunction: {
+        'smooth': 'var(--transition-smooth)',
+        'bounce': 'var(--transition-bounce)',
       },
       keyframes: {
         "accordion-down": {
