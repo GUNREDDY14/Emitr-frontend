@@ -1,78 +1,79 @@
-###macOS Instructions
+# Doc Assist AI
 
-1️⃣ Install dependencies
+A modern React application for AI-powered medical transcription analysis that transforms physician-patient conversations into structured medical data.
 
-Install Homebrew (if not already installed):
+## Features
 
-/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+- **Medical NLP Extraction**: Advanced named entity recognition for symptoms, treatments, diagnoses, and prognosis
+- **Sentiment & Intent Analysis**: AI-powered analysis of patient emotional state and communication intent
+- **SOAP Note Generation**: Automated generation of structured SOAP notes following clinical standards
+- **Real-time Backend Monitoring**: Health check system with connection status indicators
 
+## Tech Stack
 
-2)Install OpenMP runtime:
+- **Frontend**: React 18 + TypeScript + Vite
+- **UI Components**: Radix UI + shadcn/ui + Tailwind CSS
+- **State Management**: TanStack Query
+- **Backend Integration**: Supabase + Custom API
+- **Routing**: React Router DOM
 
-brew install libomp
+## Getting Started
 
+### Prerequisites
 
-3)Set up Python virtual environment:
+- Node.js (v18 or higher)
+- npm or yarn
 
-python3 -m venv myenv
-source myenv/bin/activate
-pip install pandas matplotlib
+### Installation
 
-4)Compile the program
-clang -Xpreprocessor -fopenmp dot_product.c -o dot_product \
-  -I$(brew --prefix libomp)/include \
-  -L$(brew --prefix libomp)/lib -lomp
+1. Clone the repository
+```bash
+git clone <https://github.com/GUNREDDY14/Emitr-frontend>
+cd Emitr-frontend
+```
 
-3️) Run the program
-./dot_product
+2. Install dependencies
+```bash
+npm install
+```
 
+3. Start the development server
+```bash
+npm run dev or npm start
+```
 
-Prints Threads, AvgTime(s), Speedup in terminal
+4. Open [http://localhost:5173](http://localhost:5173) in your browser
 
-Generates CSV: results.csv
+### Backend Setup
 
-Saves graphs:
+This application requires a backend server running on `http://127.0.0.1:8000`. Make sure your backend is running before using the application.
 
-runtime_vs_threads.png
+## Available Scripts
 
-speedup_vs_threads.png
+- `npm run dev` - Start development server
+- `npm run build` - Build for production
+- `npm run preview` - Preview production build
+- `npm run lint` - Run ESLint
 
+## Project Structure
 
+```
+src/
+├── components/          # Reusable UI components
+├── pages/              # Application pages
+├── services/           # API services
+├── hooks/              # Custom React hooks
+├── utils/              # Utility functions
+└── integrations/       # External service integrations
+```
 
-FOR WINDOWS
-1️⃣ Install dependencies
+## Contributing
 
-Install MinGW-w64 (GCC with OpenMP support):
+1. Fork the repository
+2. Create a feature branch
+3. Make your changes
+4. Submit a pull request
 
-https://www.mingw-w64.org/downloads/
+## License
 
-Make sure gcc is added to your PATH.
-
-2)Install Python 3 and pip if not installed.
-
-Create a Python virtual environment:
-
-python -m venv myenv
-myenv\Scripts\activate
-pip install pandas matplotlib
-
-3)Compile the program
-
-Open Command Prompt and run:
-
-gcc -fopenmp dot_product.c -o dot_product.exe
-
-4) Run the program
-dot_product.exe
-
-
-
-Notes
-
-Adjust vector size N in dot_product.c according to your system RAM:
-
-N = 1e7 → safe for most systems (~80 MB per vector)
-
-N = 1e9 → requires ~8 GB RAM total
-
-Always activate your Python virtual environment before running the program.
+This project is licensed under the MIT License.
