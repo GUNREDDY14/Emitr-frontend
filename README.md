@@ -1,73 +1,78 @@
-# Welcome to your Lovable project
+###macOS Instructions
 
-## Project info
+1️⃣ Install dependencies
 
-**URL**: https://lovable.dev/projects/364020f5-38ce-43de-94c1-c17eb893b5ce
+Install Homebrew (if not already installed):
 
-## How can I edit this code?
+/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
 
-There are several ways of editing your application.
 
-**Use Lovable**
+2)Install OpenMP runtime:
 
-Simply visit the [Lovable Project](https://lovable.dev/projects/364020f5-38ce-43de-94c1-c17eb893b5ce) and start prompting.
+brew install libomp
 
-Changes made via Lovable will be committed automatically to this repo.
 
-**Use your preferred IDE**
+3)Set up Python virtual environment:
 
-If you want to work locally using your own IDE, you can clone this repo and push changes. Pushed changes will also be reflected in Lovable.
+python3 -m venv myenv
+source myenv/bin/activate
+pip install pandas matplotlib
 
-The only requirement is having Node.js & npm installed - [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating)
+4)Compile the program
+clang -Xpreprocessor -fopenmp dot_product.c -o dot_product \
+  -I$(brew --prefix libomp)/include \
+  -L$(brew --prefix libomp)/lib -lomp
 
-Follow these steps:
+3️) Run the program
+./dot_product
 
-```sh
-# Step 1: Clone the repository using the project's Git URL.
-git clone <YOUR_GIT_URL>
 
-# Step 2: Navigate to the project directory.
-cd <YOUR_PROJECT_NAME>
+Prints Threads, AvgTime(s), Speedup in terminal
 
-# Step 3: Install the necessary dependencies.
-npm i
+Generates CSV: results.csv
 
-# Step 4: Start the development server with auto-reloading and an instant preview.
-npm run dev
-```
+Saves graphs:
 
-**Edit a file directly in GitHub**
+runtime_vs_threads.png
 
-- Navigate to the desired file(s).
-- Click the "Edit" button (pencil icon) at the top right of the file view.
-- Make your changes and commit the changes.
+speedup_vs_threads.png
 
-**Use GitHub Codespaces**
 
-- Navigate to the main page of your repository.
-- Click on the "Code" button (green button) near the top right.
-- Select the "Codespaces" tab.
-- Click on "New codespace" to launch a new Codespace environment.
-- Edit files directly within the Codespace and commit and push your changes once you're done.
 
-## What technologies are used for this project?
+FOR WINDOWS
+1️⃣ Install dependencies
 
-This project is built with:
+Install MinGW-w64 (GCC with OpenMP support):
 
-- Vite
-- TypeScript
-- React
-- shadcn-ui
-- Tailwind CSS
+https://www.mingw-w64.org/downloads/
 
-## How can I deploy this project?
+Make sure gcc is added to your PATH.
 
-Simply open [Lovable](https://lovable.dev/projects/364020f5-38ce-43de-94c1-c17eb893b5ce) and click on Share -> Publish.
+2)Install Python 3 and pip if not installed.
 
-## Can I connect a custom domain to my Lovable project?
+Create a Python virtual environment:
 
-Yes, you can!
+python -m venv myenv
+myenv\Scripts\activate
+pip install pandas matplotlib
 
-To connect a domain, navigate to Project > Settings > Domains and click Connect Domain.
+3)Compile the program
 
-Read more here: [Setting up a custom domain](https://docs.lovable.dev/features/custom-domain#custom-domain)
+Open Command Prompt and run:
+
+gcc -fopenmp dot_product.c -o dot_product.exe
+
+4) Run the program
+dot_product.exe
+
+
+
+Notes
+
+Adjust vector size N in dot_product.c according to your system RAM:
+
+N = 1e7 → safe for most systems (~80 MB per vector)
+
+N = 1e9 → requires ~8 GB RAM total
+
+Always activate your Python virtual environment before running the program.

@@ -1,13 +1,14 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { FileText, Upload, Mic, MicOff } from "lucide-react";
+import { FileText, Upload, Mic, MicOff, User, Info } from "lucide-react";
 
 interface TranscriptInputProps {
   transcript: string;
   setTranscript: (value: string) => void;
-  onProcessTranscript: () => void;
+  onProcessTranscript: (patientName?: string, metadata?: object) => void;
   isProcessing: boolean;
 }
 
@@ -18,6 +19,8 @@ export const TranscriptInput = ({
   isProcessing 
 }: TranscriptInputProps) => {
   const [isRecording, setIsRecording] = useState(false);
+  const [patientName, setPatientName] = useState("");
+  const [metadata, setMetadata] = useState("");
 
   const sampleTranscript = `Physician: Good morning, Ms. Jones. How are you feeling today?
 
@@ -75,6 +78,13 @@ Physician: You're very welcome, Ms. Jones. Take care, and don't hesitate to reac
 
   const handleUseSample = () => {
     setTranscript(sampleTranscript);
+    setPatientName("Ms. Jones");
+    setMetadata("Car accident case - September 1st");
+  };
+
+  const handleProcessTranscript = () => {
+    const metadataObj = metadata.trim() ? { notes: metadata } : undefined;
+    onProcessTranscript(patientName.trim() || undefined, metadataObj);
   };
 
   return (
@@ -120,6 +130,35 @@ Physician: You're very welcome, Ms. Jones. Take care, and don't hesitate to reac
             Upload File
           </Button>
         </div>
+
+        {/* Patient Information */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label className="text-sm font-medium text-medical-primary mb-2 flex items-center gap-2">
+              <User className="h-4 w-4" />
+              Patient Name (Optional)
+            </label>
+            <Input
+              placeholder="Enter patient name..."
+              value={patientName}
+              onChange={(e) => setPatientName(e.target.value)}
+              className="border-medical-accent/30 focus:border-medical-accent"
+            />
+          </div>
+          
+          <div>
+            <label className="text-sm font-medium text-medical-primary mb-2 flex items-center gap-2">
+              <Info className="h-4 w-4" />
+              Additional Notes (Optional)
+            </label>
+            <Input
+              placeholder="Enter additional metadata..."
+              value={metadata}
+              onChange={(e) => setMetadata(e.target.value)}
+              className="border-medical-accent/30 focus:border-medical-accent"
+            />
+          </div>
+        </div>
         
         <Textarea
           placeholder="Paste your physician-patient conversation transcript here..."
@@ -130,7 +169,7 @@ Physician: You're very welcome, Ms. Jones. Take care, and don't hesitate to reac
         
         <div className="flex justify-end">
           <Button
-            onClick={onProcessTranscript}
+            onClick={handleProcessTranscript}
             disabled={!transcript.trim() || isProcessing}
             className="bg-medical-accent hover:bg-medical-accent/90 text-black font-medium px-8"
           >

@@ -1,23 +1,28 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { PhysicianHeader } from "@/components/PhysicianHeader";
 import { TranscriptInput } from "@/components/TranscriptInput";
 import { ResultsDisplay } from "@/components/ResultsDisplay";
-import { supabase } from "@/integrations/supabase/client";
+import { apiService, ApiError } from "@/services/api";
 import { useToast } from "@/hooks/use-toast";
+import { Button } from "@/components/ui/button";
+import { RefreshCw } from "lucide-react";
+
+// Import API test utility for development
+import '@/utils/api-test';
 
 interface AnalysisResult {
+  conversation_id?: string;
+  entities?: any;
   medicalSummary?: {
-    patient_name: string;
-    symptoms: string[];
+    chief_complaint: string;
     diagnosis: string;
     treatment: string[];
     current_status: string;
     prognosis: string;
   };
   sentimentAnalysis?: {
-    sentiment: string;
-    intent: string;
-    confidence: number;
+    sentiment: 'Anxious' | 'Neutral' | 'Reassured';
+    intent: string[];
   };
   soapNote?: {
     subjective: {
@@ -43,9 +48,37 @@ const Index = () => {
   const [transcript, setTranscript] = useState("");
   const [isProcessing, setIsProcessing] = useState(false);
   const [results, setResults] = useState<AnalysisResult | null>(null);
+  const [backendStatus, setBackendStatus] = useState<'checking' | 'connected' | 'error'>('checking');
   const { toast } = useToast();
 
-  const processTranscript = async () => {
+  // Health check on component mount
+  useEffect(() => {
+    checkBackendHealth();
+  }, []);
+
+  const checkBackendHealth = async () => {
+    try {
+      await apiService.healthCheck();
+      setBackendStatus('connected');
+    } catch (error) {
+      setBackendStatus('error');
+      console.error('Backend health check failed:', error);
+      
+      // Show toast notification for backend connection issues
+      toast({
+        title: "Backend Connection Failed",
+        description: "Unable to connect to backend server. Please ensure it's running on http://127.0.0.1:8000",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const retryConnection = () => {
+    setBackendStatus('checking');
+    checkBackendHealth();
+  };
+
+  const processTranscript = async (patientName?: string, metadata?: object) => {
     if (!transcript.trim()) {
       toast({
         title: "No transcript provided",
@@ -55,32 +88,54 @@ const Index = () => {
       return;
     }
 
+    if (backendStatus !== 'connected') {
+      toast({
+        title: "Backend not available",
+        description: "Please ensure the backend server is running on http://127.0.0.1:8000",
+        variant: "destructive",
+      });
+      return;
+    }
+
     setIsProcessing(true);
     setResults(null);
 
     try {
-      // Parallel processing of all three analysis types
-      const [medicalSummaryResponse, sentimentResponse, soapResponse] = await Promise.all([
-        supabase.functions.invoke('medical-analysis', {
-          body: { transcript, analysisType: 'medical_summary' }
-        }),
-        supabase.functions.invoke('medical-analysis', {
-          body: { transcript, analysisType: 'sentiment_analysis' }
-        }),
-        supabase.functions.invoke('medical-analysis', {
-          body: { transcript, analysisType: 'soap_notes' }
-        })
-      ]);
-
-      // Check for errors in any of the responses
-      if (medicalSummaryResponse.error) throw new Error(medicalSummaryResponse.error.message);
-      if (sentimentResponse.error) throw new Error(sentimentResponse.error.message);
-      if (soapResponse.error) throw new Error(soapResponse.error.message);
-
+      // Use the main processing endpoint for complete analysis
+      const response = await apiService.processCompleteAnalysis(transcript, patientName, metadata);
+      
       const combinedResults: AnalysisResult = {
-        medicalSummary: medicalSummaryResponse.data?.result,
-        sentimentAnalysis: sentimentResponse.data?.result,
-        soapNote: soapResponse.data?.result,
+        conversation_id: response.conversation_id.toString(),
+        entities: response.entities,
+        medicalSummary: {
+          chief_complaint: response.summary.Symptoms?.join(', ') || 'Not specified',
+          diagnosis: response.summary.Diagnosis,
+          treatment: response.summary.Treatment,
+          current_status: response.summary.Current_Status,
+          prognosis: response.summary.Prognosis,
+        },
+        sentimentAnalysis: {
+          sentiment: 'Neutral', // This would come from sentiment analysis
+          intent: ['Medical consultation'] // This would come from intent analysis
+        },
+        soapNote: {
+          subjective: {
+            chief_complaint: response.soap_note.Subjective.Chief_Complaint,
+            history_of_present_illness: response.soap_note.Subjective.History_of_Present_Illness,
+          },
+          objective: {
+            physical_exam: response.soap_note.Objective.Physical_Exam,
+            observations: response.soap_note.Objective.Observations,
+          },
+          assessment: {
+            diagnosis: response.soap_note.Assessment.Diagnosis,
+            severity: response.soap_note.Assessment.Severity,
+          },
+          plan: {
+            treatment: response.soap_note.Plan.Treatment.join(', '),
+            follow_up: response.soap_note.Plan.Follow_Up,
+          },
+        },
       };
 
       setResults(combinedResults);
@@ -92,9 +147,23 @@ const Index = () => {
 
     } catch (error) {
       console.error('Analysis error:', error);
+      
+      let errorMessage = "Failed to analyze transcript. Please try again.";
+      
+      if (error instanceof ApiError) {
+        if (error.status === 0 || error.message.includes('Network error')) {
+          errorMessage = "Cannot connect to backend server. Please ensure it's running on http://127.0.0.1:8000";
+          setBackendStatus('error');
+        } else {
+          errorMessage = error.message;
+        }
+      } else if (error instanceof Error) {
+        errorMessage = error.message;
+      }
+
       toast({
         title: "Analysis failed",
-        description: error instanceof Error ? error.message : "Failed to analyze transcript. Please try again.",
+        description: errorMessage,
         variant: "destructive",
       });
     } finally {
@@ -115,6 +184,37 @@ const Index = () => {
             Transform physician-patient conversations into structured medical data with advanced NLP analysis, 
             sentiment detection, and automated SOAP note generation.
           </p>
+          
+          {/* Backend Status Indicator */}
+          <div className="flex justify-center">
+            {backendStatus === 'checking' && (
+              <div className="flex items-center gap-2 text-amber-600">
+                <div className="animate-spin rounded-full h-4 w-4 border-2 border-amber-600 border-t-transparent"></div>
+                <span className="text-sm">Checking backend connection...</span>
+              </div>
+            )}
+            {backendStatus === 'connected' && (
+              <div className="flex items-center gap-2 text-green-600">
+                <div className="w-2 h-2 bg-green-600 rounded-full"></div>
+                <span className="text-sm">Backend connected</span>
+              </div>
+            )}
+            {backendStatus === 'error' && (
+              <div className="flex items-center gap-2 text-red-600">
+                <div className="w-2 h-2 bg-red-600 rounded-full"></div>
+                <span className="text-sm">Backend connection failed</span>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={retryConnection}
+                  className="ml-2 h-6 px-2 text-xs"
+                >
+                  <RefreshCw className="h-3 w-3 mr-1" />
+                  Retry
+                </Button>
+              </div>
+            )}
+          </div>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">

@@ -14,18 +14,18 @@ import {
 } from "lucide-react";
 
 interface AnalysisResult {
+  conversation_id?: string;
+  entities?: any;
   medicalSummary?: {
-    patient_name: string;
-    symptoms: string[];
+    chief_complaint: string;
     diagnosis: string;
     treatment: string[];
     current_status: string;
     prognosis: string;
   };
   sentimentAnalysis?: {
-    sentiment: string;
-    intent: string;
-    confidence: number;
+    sentiment: 'Anxious' | 'Neutral' | 'Reassured';
+    intent: string[];
   };
   soapNote?: {
     subjective: {
@@ -125,23 +125,32 @@ export const ResultsDisplay = ({ results, isLoading }: ResultsDisplayProps) => {
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
+              {results.conversation_id && (
+                <div>
+                  <h4 className="font-semibold text-medical-primary mb-2">Conversation ID</h4>
+                  <p className="text-foreground font-mono text-sm">{results.conversation_id}</p>
+                </div>
+              )}
+              
               {results.medicalSummary && (
                 <>
                   <div>
-                    <h4 className="font-semibold text-medical-primary mb-2">Patient Information</h4>
-                    <p className="text-foreground">{results.medicalSummary.patient_name}</p>
+                    <h4 className="font-semibold text-medical-primary mb-2">Chief Complaint</h4>
+                    <p className="text-foreground">{results.medicalSummary.chief_complaint}</p>
                   </div>
                   
-                  <div>
-                    <h4 className="font-semibold text-medical-primary mb-2">Symptoms</h4>
-                    <div className="flex flex-wrap gap-2">
-                      {results.medicalSummary.symptoms.map((symptom, index) => (
-                        <Badge key={index} variant="secondary" className="bg-medical-accent-light text-medical-primary">
-                          {symptom}
-                        </Badge>
-                      ))}
+                  {results.medicalSummary.treatment.length > 0 && (
+                    <div>
+                      <h4 className="font-semibold text-medical-primary mb-2">Symptoms</h4>
+                      <div className="flex flex-wrap gap-2">
+                        {results.medicalSummary.treatment.map((symptom, index) => (
+                          <Badge key={index} variant="secondary" className="bg-medical-accent-light text-medical-primary">
+                            {symptom}
+                          </Badge>
+                        ))}
+                      </div>
                     </div>
-                  </div>
+                  )}
                   
                   <div>
                     <h4 className="font-semibold text-medical-primary mb-2">Diagnosis</h4>
@@ -197,23 +206,14 @@ export const ResultsDisplay = ({ results, isLoading }: ResultsDisplayProps) => {
                     
                     <div>
                       <h4 className="font-semibold text-medical-primary mb-3">Intent</h4>
-                      <Badge variant="outline" className="border-medical-accent text-medical-primary">
-                        {results.sentimentAnalysis.intent}
-                      </Badge>
+                      <div className="flex flex-wrap gap-2">
+                        {results.sentimentAnalysis.intent.map((intentItem, index) => (
+                          <Badge key={index} variant="outline" className="border-medical-accent text-medical-primary">
+                            {intentItem}
+                          </Badge>
+                        ))}
+                      </div>
                     </div>
-                  </div>
-                  
-                  <div>
-                    <h4 className="font-semibold text-medical-primary mb-2">Confidence Score</h4>
-                    <div className="w-full bg-muted rounded-full h-2">
-                      <div 
-                        className="bg-medical-accent h-2 rounded-full transition-all duration-300"
-                        style={{ width: `${results.sentimentAnalysis.confidence}%` }}
-                      ></div>
-                    </div>
-                    <p className="text-sm text-muted-foreground mt-1">
-                      {results.sentimentAnalysis.confidence}% confidence
-                    </p>
                   </div>
                 </>
               )}
